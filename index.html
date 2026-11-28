@@ -76,6 +76,8 @@
           <label for="name">Имя</label><input id="name" name="name" type="text" placeholder="Как к вам обращаться?" autocomplete="name" required>
           <label for="telegram">Ваш Telegram <span class="label-muted">(@username)</span></label><input id="telegram" name="telegram" type="text" placeholder="@username" required>
           <label for="project-type">Какой сайт нужен?</label><div class="select-wrap"><select id="project-type" name="project-type" required><option value="" disabled selected>Выберите тип проекта</option><option>Лендинг</option><option>Сайт-портфолио</option><option>Интернет-магазин</option><option>Другое</option></select><span aria-hidden="true">⌄</span></div>
+          <label for="comment">Комментарий <span class="label-muted">(необязательно)</span></label><textarea id="comment" name="comment" rows="3" placeholder="Кратко опишите задачу"></textarea>
+          <div class="honeypot-field" aria-hidden="true"><label for="website">Не заполняйте это поле</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
           <button class="button button-primary submit-button" type="submit">Обсудить проект <span aria-hidden="true">↗</span></button>
           <p class="form-disclaimer">Демо-форма: отправка заявок пока не подключена.</p>
           <p class="form-success" id="form-success" role="status" aria-live="polite"></p>
