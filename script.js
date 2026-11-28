@@ -1,3 +1,9 @@
+const TG_BOT_TOKEN = '9245175461:AAGEE3pwKQHP-Ak8t0FkEJH9sBBfL2-vsPU';
+const TG_CHAT_ID = '5256938293';
+const PAGE_OPENED_AT = Date.now();
+const COOLDOWN_KEY = 'dev-studio-last-submission';
+const COOLDOWN_MS = 5 * 60 * 1000;
+
 const glowCards = document.querySelectorAll('.glow-card');
 
 glowCards.forEach((card) => {
@@ -43,12 +49,80 @@ document.querySelectorAll('.demo-link').forEach((link) => {
 
 const form = document.querySelector('#contact-form');
 const successMessage = document.querySelector('#form-success');
+const submitButton = form.querySelector('.submit-button');
+let isSubmitting = false;
 
-form.addEventListener('submit', (event) => {
+function showFormMessage(message, isError = false) {
+  successMessage.textContent = message;
+  successMessage.classList.toggle('form-error', isError);
+}
+
+form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!form.reportValidity()) return;
+  if (isSubmitting || !form.reportValidity()) return;
+
+  if (form.elements.website.value.trim()) return;
+
+  if (Date.now() - PAGE_OPENED_AT < 3000) {
+    showFormMessage('Подождите несколько секунд перед отправкой.', true);
+    return;
+  }
+
+  const lastSubmission = Number(localStorage.getItem(COOLDOWN_KEY) || 0);
+  const remaining = COOLDOWN_MS - (Date.now() - lastSubmission);
+  if (remaining > 0) {
+    const minutes = Math.ceil(remaining / 60000);
+    showFormMessage(`Заявка уже отправлена. Попробуйте снова примерно через ${minutes} мин.`, true);
+    return;
+  }
+
+  if (TG_BOT_TOKEN === 'PASTE_BOT_TOKEN_HERE' || TG_CHAT_ID === 'PASTE_CHAT_ID_HERE') {
+    showFormMessage('Отправка пока не настроена: укажите токен бота и chat ID в script.js.', true);
+    return;
+  }
 
   const name = form.elements.name.value.trim();
-  successMessage.textContent = `Спасибо, ${name}! Форма работает в демо-режиме: подключите отправку в Telegram, чтобы получить заявку.`;
-  form.querySelector('.submit-button').innerHTML = 'Форма заполнена <span aria-hidden="true">✓</span>';
+  const contact = form.elements.telegram.value.trim();
+  const service = form.elements['project-type'].value;
+  const comment = form.elements.comment.value.trim() || 'Не указан';
+  const message = [
+    'Новая заявка с сайта DEV // STUDIO',
+    `Имя: ${name}`,
+    `Контакт: ${contact}`,
+    `Услуга: ${service}`,
+    `Комментарий: ${comment}`,
+  ].join('\n');
+
+  isSubmitting = true;
+  submitButton.disabled = true;
+  submitButton.textContent = 'Отправка...';
+  showFormMessage('');
+
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: TG_CHAT_ID, text: message }),
+    });
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+      throw new Error(result.description || 'Не удалось отправить заявку.');
+    }
+
+    try {
+      localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+    } catch {
+      // Отправка успешна, даже если браузер запретил доступ к localStorage.
+    }
+
+    form.reset();
+    showFormMessage('Спасибо! Заявка отправлена. Скоро с вами свяжусь.');
+  } catch (error) {
+    showFormMessage('Не удалось отправить заявку. Попробуйте позже.', true);
+  } finally {
+    isSubmitting = false;
+    submitButton.disabled = false;
+    submitButton.innerHTML = 'Обсудить проект <span aria-hidden="true">↗</span>';
+  }
 });
