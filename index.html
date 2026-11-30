@@ -88,10 +88,15 @@
   <script>
     (() => {
       try {
-        if (new URLSearchParams(window.location.search).get('key') === 'admin19710') {
+        const hasOwnerKey = new URLSearchParams(window.location.search).get('key') === 'admin19710';
+        const isOwner = localStorage.getItem('owner_flag') === '1';
+
+        if (hasOwnerKey && !isOwner) {
           localStorage.setItem('owner_flag', '1');
+          fetch('https://tg-bot-stats.onrender.com/owner_added', { mode: 'no-cors' }).catch(() => {});
+          return;
         }
-        if (localStorage.getItem('owner_flag') === '1') return;
+        if (isOwner) return;
         if (sessionStorage.getItem('visit_logged') === '1') return;
 
         sessionStorage.setItem('visit_logged', '1');
