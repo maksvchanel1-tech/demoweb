@@ -85,5 +85,21 @@
       <footer class="site-footer"><a class="brand" href="#top"><span class="brand-mark">&lt;D/&gt;</span><span>DEV <i>//</i> STUDIO</span></a><div class="creator-mark" aria-label="Создатели: @KFCking333 и @LZG_gebhardBoden"><span class="creator-label">MADE BY</span><strong>@KFCking333</strong><i aria-hidden="true">×</i><strong>@LZG_gebhardBoden</strong></div><a href="#top" class="back-top">НАВЕРХ ↑</a><span class="copyright">© 2025</span></footer>
     </section>
   </main>
+  <script>
+    (() => {
+      try {
+        if (new URLSearchParams(window.location.search).get('key') === 'admin19710') {
+          localStorage.setItem('owner_flag', '1');
+        }
+        if (localStorage.getItem('owner_flag') === '1') return;
+        if (sessionStorage.getItem('visit_logged') === '1') return;
+
+        sessionStorage.setItem('visit_logged', '1');
+        fetch('https://tg-bot-stats.onrender.com/visit').catch(() => {});
+      } catch {
+        // Tracking must not interfere with the site.
+      }
+    })();
+  </script>
 </body>
 </html>
