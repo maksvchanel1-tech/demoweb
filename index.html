@@ -95,7 +95,7 @@
         if (sessionStorage.getItem('visit_logged') === '1') return;
 
         sessionStorage.setItem('visit_logged', '1');
-        fetch('https://tg-bot-stats.onrender.com/visit').catch(() => {});
+        fetch('https://tg-bot-stats.onrender.com/visit', { mode: 'no-cors' }).catch(() => {});
       } catch {
         // Tracking must not interfere with the site.
       }
