@@ -5,6 +5,12 @@
   if (!canvas || !aside || !context) return;
 
   let mobileMode = window.innerWidth <= 768;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lightweightMode = mobileMode || reducedMotion;
+  let inViewport = false;
+  let pageVisible = !document.hidden;
+  let animationFrameId = 0;
+  let resizeFrameId = 0;
   let overlay = null;
   let overlayContext = null;
 
@@ -31,14 +37,21 @@
     { rx: 112, ry: 47, rotation: -0.48, speed: 0.16, phase: 0, points: [], renderedPoints: [] },
     { rx: 83, ry: 126, rotation: 0.96, speed: -0.12, phase: 1.2, points: [], renderedPoints: [] },
   ];
-  let pointCount = mobileMode ? 60 : 220;
+  let pointCount = lightweightMode ? 60 : 220;
   const pointer = { x: -1000, y: -1000, screenX: -1000, screenY: -1000, vx: 0, vy: 0, active: false, isTouch: false };
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MAX_PLANET_FLIGHT_SPEED = 420;
   const planets = [
     { ring: 0, angle: 0.2, speed: 0.24, radius: 3.2, color: [190, 153, 255], mode: 'orbit', trail: [], hitCooldown: 0 },
     { ring: 1, angle: 2.1, speed: -0.19, radius: 2.8, color: [124, 218, 255], mode: 'orbit', trail: [], hitCooldown: 0 },
     { ring: 0, angle: 3.8, speed: -0.16, radius: 2.5, color: [157, 177, 255], mode: 'orbit', trail: [], hitCooldown: 0 },
   ];
+  planets.forEach((planet) => {
+    planet.trail = Array.from({ length: 12 }, () => ({ x: 0, y: 0, life: 0 }));
+    planet.trailCount = 0;
+    planet.trailIndex = 0;
+    planet.sparks = [];
+    planet.embers = [];
+  });
   let width = 0;
   let height = 0;
   let pageWidth = 0;
@@ -49,19 +62,47 @@
   let pointerPageY = -1000;
   let pointerClientX = -1000;
   let pointerClientY = -1000;
+  let pageLeft = 0;
+  let pageTop = 0;
+  let cachedBounds = { left: 0, top: 0, width: 0, height: 0 };
+  const particlePool = [];
+
+  function hasDetachedPlanets() {
+    return planets.some((planet) => planet.mode !== 'orbit');
+  }
+
+  function scheduleRender() {
+    if (!animationFrameId && (inViewport || hasDetachedPlanets()) && pageVisible) {
+      animationFrameId = window.requestAnimationFrame(render);
+    }
+  }
+
+  function resetTrail(planet) {
+    planet.trailCount = 0;
+    planet.trailIndex = 0;
+    if (!planet.trail || planet.trail.length === 0) {
+      planet.trail = Array.from({ length: 12 }, () => ({ x: 0, y: 0, life: 0 }));
+      return;
+    }
+    for (let i = 0; i < planet.trail.length; i += 1) planet.trail[i].life = 0;
+  }
 
   function resizeCanvas() {
     mobileMode = window.innerWidth <= 768;
-    pointCount = mobileMode ? 60 : 220;
+    lightweightMode = mobileMode || reducedMotion;
+    pointCount = lightweightMode ? 60 : 220;
     const bounds = aside.getBoundingClientRect();
     width = bounds.width;
     height = bounds.height;
     const pixelRatio = mobileMode
       ? Math.min(window.devicePixelRatio || 1, 1.5)
-      : (window.devicePixelRatio || 1);
+      : Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    cachedBounds = { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height };
+    pageLeft = bounds.left + window.scrollX;
+    pageTop = bounds.top + window.scrollY;
 
     if (mobileMode) {
       overlay?.remove();
@@ -71,15 +112,15 @@
       pageHeight = height;
       planets.forEach((planet) => {
         planet.mode = 'orbit';
-        planet.trail = [];
-        planet.sparks = [];
-        planet.embers = [];
+        resetTrail(planet);
+        planet.sparks.length = 0;
+        planet.embers.length = 0;
         planet.hitCooldown = 0;
       });
       resetPointer();
     } else {
       createOverlay();
-      const overlayRatio = window.devicePixelRatio || 1;
+      const overlayRatio = Math.min(window.devicePixelRatio || 1, 2);
       pageWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
       pageHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
       overlay.style.width = `${pageWidth}px`;
@@ -96,7 +137,7 @@
     rings[1].ry = 126 * scale;
     rings.forEach((ring) => {
       ring.points = Array.from({ length: pointCount }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));
-      ring.renderedPoints = [];
+      ring.renderedPoints = Array.from({ length: pointCount }, () => ({ x: 0, y: 0, distance: 0 }));
     });
   }
 
@@ -104,7 +145,7 @@
     const angle = ring.rotation + ring.phase + (reducedMotion ? 0 : elapsed * ring.speed);
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    const positions = [];
+    const positions = ring.renderedPoints;
     const gapRadius = 12;
     const influenceRadius = 72;
 
@@ -142,9 +183,11 @@
       point.vy = (point.vy + (targetY - point.y) * 0.13) * 0.78;
       point.x += point.vx;
       point.y += point.vy;
-      positions.push({ x: x + point.x, y: y + point.y, distance });
+      const rendered = positions[i];
+      rendered.x = x + point.x;
+      rendered.y = y + point.y;
+      rendered.distance = distance;
     }
-    ring.renderedPoints = positions;
 
     context.lineWidth = 1;
     for (let i = 0; i < pointCount; i += 1) {
@@ -196,7 +239,7 @@
     context.strokeStyle = `rgba(181, 174, 255, ${0.28 + near * 0.58})`;
     context.lineWidth = 1;
     context.shadowColor = 'rgba(145, 119, 255, 0.85)';
-    context.shadowBlur = mobileMode ? 0 : 8 + near * 20;
+    context.shadowBlur = lightweightMode ? 0 : 8 + near * 20;
     context.fill();
     context.stroke();
     context.restore();
@@ -212,10 +255,9 @@
     const localX = points[index].x + (points[next].x - points[index].x) * fraction;
     const localY = points[index].y + (points[next].y - points[index].y) * fraction;
     if (mobileMode) return { x: localX, y: localY };
-    const bounds = canvas.getBoundingClientRect();
     return {
-      x: bounds.left + window.scrollX + localX * (bounds.width / width),
-      y: bounds.top + window.scrollY + localY * (bounds.height / height),
+      x: pageLeft + localX * (cachedBounds.width / width),
+      y: pageTop + localY * (cachedBounds.height / height),
     };
   }
 
@@ -223,9 +265,9 @@
     planet.mode = 'flying';
     planet.x = position.x;
     planet.y = position.y;
-    planet.trail = [];
-    planet.sparks = [];
-    planet.embers = [];
+    resetTrail(planet);
+    planet.sparks.length = 0;
+    planet.embers.length = 0;
     planet.flightStart = now;
     planet.lifeDuration = 2150;
     planet.life = 1;
@@ -243,6 +285,13 @@
       planet.vx += (pointer.vx / cursorSpeed) * impulse;
       planet.vy += (pointer.vy / cursorSpeed) * impulse;
     }
+    const launchSpeed = Math.hypot(planet.vx, planet.vy);
+    planet.burnImmediately = launchSpeed >= 650;
+    if (launchSpeed > MAX_PLANET_FLIGHT_SPEED) {
+      const speedScale = MAX_PLANET_FLIGHT_SPEED / launchSpeed;
+      planet.vx *= speedScale;
+      planet.vy *= speedScale;
+    }
   }
 
   function drawPlanet(context2d, planet, x, y, alpha = 1, scale = 1) {
@@ -251,12 +300,12 @@
     context2d.save();
     context2d.globalAlpha = alpha;
     context2d.shadowColor = `rgba(${red}, ${green}, ${blue}, 0.95)`;
-    context2d.shadowBlur = mobileMode ? 0 : 15;
+    context2d.shadowBlur = lightweightMode ? 0 : 15;
     context2d.fillStyle = `rgb(${red}, ${green}, ${blue})`;
     context2d.beginPath();
     context2d.arc(x, y, radius, 0, Math.PI * 2);
     context2d.fill();
-    context2d.shadowBlur = mobileMode ? 0 : 4;
+    context2d.shadowBlur = lightweightMode ? 0 : 4;
     context2d.fillStyle = 'rgba(255,255,255,.9)';
     context2d.beginPath();
     context2d.arc(x - radius * 0.25, y - radius * 0.25, Math.max(0.7, radius * 0.35), 0, Math.PI * 2);
@@ -307,15 +356,25 @@
   }
 
   function addSpark(list, x, y, vx, vy, life, size, color) {
-    list.push({ x, y, vx, vy, life, maxLife: life, size, color });
+    const particle = particlePool.pop() || {};
+    particle.x = x;
+    particle.y = y;
+    particle.vx = vx;
+    particle.vy = vy;
+    particle.life = life;
+    particle.maxLife = life;
+    particle.size = size;
+    particle.color = color;
+    list.push(particle);
   }
 
   function drawSparks(context2d, particles, dt, fade = 1) {
-    for (let i = particles.length - 1; i >= 0; i -= 1) {
+    let writeIndex = 0;
+    for (let i = 0; i < particles.length; i += 1) {
       const particle = particles[i];
       particle.life -= dt;
       if (particle.life <= 0) {
-        particles.splice(i, 1);
+        particlePool.push(particle);
         continue;
       }
       particle.x += particle.vx * dt;
@@ -326,20 +385,26 @@
       context2d.save();
       context2d.globalAlpha = alpha;
       context2d.shadowColor = particle.color;
-      context2d.shadowBlur = particle.size * 4;
+      context2d.shadowBlur = lightweightMode ? 0 : particle.size * 4;
       context2d.fillStyle = particle.color;
       context2d.beginPath();
       context2d.arc(particle.x, particle.y, particle.size * Math.max(0.25, alpha), 0, Math.PI * 2);
       context2d.fill();
       context2d.restore();
+      particles[writeIndex] = particle;
+      writeIndex += 1;
     }
+    particles.length = writeIndex;
   }
 
   function drawMeteorPlanet(context2d, planet, now, dt, edgeFade) {
     const elapsed = (now - planet.flightStart) / 1000;
     const life = Math.max(0, 1 - (now - planet.flightStart) / planet.lifeDuration);
     planet.life = life;
-    const heat = Math.max(0, Math.min(1, (elapsed - 1.1) / (planet.lifeDuration / 1000 - 1.1)));
+    const burnDuration = planet.lifeDuration / 1000;
+    const heat = planet.burnImmediately
+      ? Math.min(1, 0.2 + elapsed / burnDuration)
+      : Math.max(0, Math.min(1, (elapsed - 1.1) / (burnDuration - 1.1)));
     const easedHeat = heat * heat * (3 - 2 * heat);
     const base = planet.color;
     const color = [
@@ -395,13 +460,19 @@
     const elapsed = (now - planet.flightStart) / 1000;
 
     if (planet.life > 0) {
-      planet.trail.unshift({ x: planet.x, y: planet.y, life: 1 });
-      planet.trail.length = Math.min(planet.trail.length, 12);
-      planet.trail.forEach((point, index) => {
-        point.life *= 0.88;
-        const alpha = point.life * (1 - index / planet.trail.length) * edgeFade;
-        drawPlanet(context2d, planet, point.x, point.y, alpha * 0.55, 0.72 - index * 0.035);
-      });
+      planet.trailIndex = (planet.trailIndex + 1) % planet.trail.length;
+      const newest = planet.trail[planet.trailIndex];
+      newest.x = planet.x;
+      newest.y = planet.y;
+      newest.life = 1;
+      planet.trailCount = Math.min(planet.trailCount + 1, planet.trail.length);
+      for (let age = 0; age < planet.trailCount; age += 1) {
+        const pointIndex = (planet.trailIndex - age + planet.trail.length) % planet.trail.length;
+        const point = planet.trail[pointIndex];
+        if (age > 0) point.life *= 0.88;
+        const alpha = point.life * (1 - age / planet.trailCount) * edgeFade;
+        drawPlanet(context2d, planet, point.x, point.y, alpha * 0.55, 0.72 - age * 0.035);
+      }
 
       drawMeteorPlanet(context2d, planet, now, dt, edgeFade);
       if (planet.life > 0) return;
@@ -453,13 +524,13 @@
 
     planets.forEach((planet) => {
       if (planet.mode === 'orbit') {
-        if (!reducedMotion) planet.angle = (planet.angle + planet.speed * dt + Math.PI * 2) % (Math.PI * 2);
+        planet.angle = (planet.angle + planet.speed * dt + Math.PI * 2) % (Math.PI * 2);
         const position = getOrbitScreenPosition(planet);
         if (mobileMode) {
           drawPlanet(context, planet, position.x, position.y);
           return;
         }
-        if (pointer.active) {
+        if (!lightweightMode && pointer.active) {
           const distance = Math.hypot(position.x - pointerPageX, position.y - pointerPageY);
           const captureRadius = pointer.isTouch ? 72 : 56;
           if (distance < captureRadius && planet.hitCooldown <= 0) {
@@ -490,15 +561,15 @@
       }
     });
 
-    window.requestAnimationFrame(render);
+    animationFrameId = 0;
+    if ((inViewport || hasDetachedPlanets()) && pageVisible) scheduleRender();
   }
 
   function updatePointer(screenX, screenY, isTouch = false) {
-    const bounds = canvas.getBoundingClientRect();
     const now = performance.now();
     const delta = Math.max(1, now - (lastPointerTime || now)) / 1000;
-    pointer.x = screenX - bounds.left;
-    pointer.y = screenY - bounds.top;
+    pointer.x = screenX - (pageLeft - window.scrollX);
+    pointer.y = screenY - (pageTop - window.scrollY);
     pointer.vx = Math.max(-1800, Math.min(1800, (screenX - pointerClientX) / delta));
     pointer.vy = Math.max(-1800, Math.min(1800, (screenY - pointerClientY) / delta));
     pointerClientX = screenX;
@@ -524,27 +595,53 @@
     lastPointerTime = 0;
   }
 
+  let pendingPointerEvent = null;
+  let pointerFrameId = 0;
   canvas.addEventListener('pointermove', (event) => {
-    if (mobileMode || event.pointerType === 'touch') return;
-    updatePointer(event.clientX, event.clientY);
-  });
+    if (mobileMode || lightweightMode || event.pointerType === 'touch') return;
+    pendingPointerEvent = { x: event.clientX, y: event.clientY };
+    if (pointerFrameId) return;
+    pointerFrameId = window.requestAnimationFrame(() => {
+      pointerFrameId = 0;
+      if (pendingPointerEvent) updatePointer(pendingPointerEvent.x, pendingPointerEvent.y);
+      pendingPointerEvent = null;
+    });
+  }, { passive: true });
   canvas.addEventListener('pointerleave', () => {
     if (!mobileMode) resetPointer();
   });
 
-  if (!mobileMode) {
-    canvas.addEventListener('touchstart', (event) => {
-      const touch = event.touches[0];
-      if (touch) updatePointer(touch.clientX, touch.clientY, true);
-    }, { passive: true });
-    canvas.addEventListener('touchmove', (event) => {
-      const touch = event.touches[0];
-      if (touch) updatePointer(touch.clientX, touch.clientY, true);
-    }, { passive: true });
-    canvas.addEventListener('touchend', resetPointer, { passive: true });
-    canvas.addEventListener('touchcancel', resetPointer, { passive: true });
-  }
-  window.addEventListener('resize', resizeCanvas);
+  const visibilityObserver = new IntersectionObserver((entries) => {
+    inViewport = entries.some((entry) => entry.isIntersecting);
+    if (!inViewport && !hasDetachedPlanets() && animationFrameId) {
+      window.cancelAnimationFrame(animationFrameId);
+      animationFrameId = 0;
+      lastFrameTime = 0;
+    } else {
+      scheduleRender();
+    }
+  }, { threshold: 0.01 });
+  visibilityObserver.observe(aside);
+
+  document.addEventListener('visibilitychange', () => {
+    pageVisible = !document.hidden;
+    if (!pageVisible && animationFrameId) {
+      window.cancelAnimationFrame(animationFrameId);
+      animationFrameId = 0;
+      lastFrameTime = 0;
+    } else {
+      scheduleRender();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (resizeFrameId) return;
+    resizeFrameId = window.requestAnimationFrame(() => {
+      resizeFrameId = 0;
+      resizeCanvas();
+      scheduleRender();
+    });
+  }, { passive: true });
   resizeCanvas();
-  window.requestAnimationFrame(render);
+  scheduleRender();
 })();
