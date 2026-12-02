@@ -4,25 +4,34 @@
   const context = canvas?.getContext('2d');
   if (!canvas || !aside || !context) return;
 
-  const overlay = document.createElement('canvas');
-  overlay.setAttribute('aria-hidden', 'true');
-  Object.assign(overlay.style, {
-    position: 'absolute',
-    left: '0',
-    top: '0',
-    width: '0',
-    height: '0',
-    pointerEvents: 'none',
-    zIndex: '11',
-  });
-  document.body.append(overlay);
-  const overlayContext = overlay.getContext('2d');
+  let mobileMode = window.innerWidth <= 768;
+  let overlay = null;
+  let overlayContext = null;
+
+  function createOverlay() {
+    if (overlay || mobileMode) return;
+    overlay = document.createElement('canvas');
+    overlay.setAttribute('aria-hidden', 'true');
+    Object.assign(overlay.style, {
+      position: 'absolute',
+      left: '0',
+      top: '0',
+      width: '0',
+      height: '0',
+      pointerEvents: 'none',
+      zIndex: '11',
+    });
+    document.body.append(overlay);
+    overlayContext = overlay.getContext('2d');
+  }
+
+  createOverlay();
 
   const rings = [
     { rx: 112, ry: 47, rotation: -0.48, speed: 0.16, phase: 0, points: [], renderedPoints: [] },
     { rx: 83, ry: 126, rotation: 0.96, speed: -0.12, phase: 1.2, points: [], renderedPoints: [] },
   ];
-  const pointCount = 220;
+  let pointCount = mobileMode ? 60 : 220;
   const pointer = { x: -1000, y: -1000, screenX: -1000, screenY: -1000, vx: 0, vy: 0, active: false, isTouch: false };
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const planets = [
@@ -42,22 +51,43 @@
   let pointerClientY = -1000;
 
   function resizeCanvas() {
+    mobileMode = window.innerWidth <= 768;
+    pointCount = mobileMode ? 60 : 220;
     const bounds = aside.getBoundingClientRect();
     width = bounds.width;
     height = bounds.height;
-    const pixelRatio = window.devicePixelRatio || 1;
+    const pixelRatio = mobileMode
+      ? Math.min(window.devicePixelRatio || 1, 1.5)
+      : (window.devicePixelRatio || 1);
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-    const overlayRatio = window.devicePixelRatio || 1;
-    pageWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
-    pageHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-    overlay.style.width = `${pageWidth}px`;
-    overlay.style.height = `${pageHeight}px`;
-    overlay.width = Math.round(pageWidth * overlayRatio);
-    overlay.height = Math.round(pageHeight * overlayRatio);
-    overlayContext.setTransform(overlayRatio, 0, 0, overlayRatio, 0, 0);
+    if (mobileMode) {
+      overlay?.remove();
+      overlay = null;
+      overlayContext = null;
+      pageWidth = width;
+      pageHeight = height;
+      planets.forEach((planet) => {
+        planet.mode = 'orbit';
+        planet.trail = [];
+        planet.sparks = [];
+        planet.embers = [];
+        planet.hitCooldown = 0;
+      });
+      resetPointer();
+    } else {
+      createOverlay();
+      const overlayRatio = window.devicePixelRatio || 1;
+      pageWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
+      pageHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      overlay.style.width = `${pageWidth}px`;
+      overlay.style.height = `${pageHeight}px`;
+      overlay.width = Math.round(pageWidth * overlayRatio);
+      overlay.height = Math.round(pageHeight * overlayRatio);
+      overlayContext.setTransform(overlayRatio, 0, 0, overlayRatio, 0, 0);
+    }
 
     const scale = Math.min(width / 280, height / 300, 1);
     rings[0].rx = 112 * scale;
@@ -135,7 +165,7 @@
         ? `rgba(164, 139, 255, ${Math.max(alpha, edgeGlow * 0.58)})`
         : `rgba(155, 160, 255, ${alpha})`;
       context.shadowColor = 'rgba(151, 116, 255, 0.9)';
-      context.shadowBlur = edgeGlow > 0.01 ? 9 * edgeGlow : 0;
+      context.shadowBlur = !mobileMode && edgeGlow > 0.01 ? 9 * edgeGlow : 0;
       context.stroke();
     }
     context.shadowBlur = 0;
@@ -166,7 +196,7 @@
     context.strokeStyle = `rgba(181, 174, 255, ${0.28 + near * 0.58})`;
     context.lineWidth = 1;
     context.shadowColor = 'rgba(145, 119, 255, 0.85)';
-    context.shadowBlur = 8 + near * 20;
+    context.shadowBlur = mobileMode ? 0 : 8 + near * 20;
     context.fill();
     context.stroke();
     context.restore();
@@ -181,6 +211,7 @@
     const fraction = position - index;
     const localX = points[index].x + (points[next].x - points[index].x) * fraction;
     const localY = points[index].y + (points[next].y - points[index].y) * fraction;
+    if (mobileMode) return { x: localX, y: localY };
     const bounds = canvas.getBoundingClientRect();
     return {
       x: bounds.left + window.scrollX + localX * (bounds.width / width),
@@ -220,12 +251,12 @@
     context2d.save();
     context2d.globalAlpha = alpha;
     context2d.shadowColor = `rgba(${red}, ${green}, ${blue}, 0.95)`;
-    context2d.shadowBlur = 15;
+    context2d.shadowBlur = mobileMode ? 0 : 15;
     context2d.fillStyle = `rgb(${red}, ${green}, ${blue})`;
     context2d.beginPath();
     context2d.arc(x, y, radius, 0, Math.PI * 2);
     context2d.fill();
-    context2d.shadowBlur = 4;
+    context2d.shadowBlur = mobileMode ? 0 : 4;
     context2d.fillStyle = 'rgba(255,255,255,.9)';
     context2d.beginPath();
     context2d.arc(x - radius * 0.25, y - radius * 0.25, Math.max(0.7, radius * 0.35), 0, Math.PI * 2);
@@ -408,7 +439,7 @@
     const dt = Math.min((time - (lastFrameTime || time)) / 1000, 0.04);
     lastFrameTime = time;
     context.clearRect(0, 0, width, height);
-    overlayContext.clearRect(0, 0, pageWidth, pageHeight);
+    overlayContext?.clearRect(0, 0, pageWidth, pageHeight);
 
     const centerX = width * 0.48;
     const centerY = height * 0.47;
@@ -424,6 +455,10 @@
       if (planet.mode === 'orbit') {
         if (!reducedMotion) planet.angle = (planet.angle + planet.speed * dt + Math.PI * 2) % (Math.PI * 2);
         const position = getOrbitScreenPosition(planet);
+        if (mobileMode) {
+          drawPlanet(context, planet, position.x, position.y);
+          return;
+        }
         if (pointer.active) {
           const distance = Math.hypot(position.x - pointerPageX, position.y - pointerPageY);
           const captureRadius = pointer.isTouch ? 72 : 56;
@@ -490,21 +525,25 @@
   }
 
   canvas.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'touch') return;
+    if (mobileMode || event.pointerType === 'touch') return;
     updatePointer(event.clientX, event.clientY);
   });
-  canvas.addEventListener('pointerleave', resetPointer);
+  canvas.addEventListener('pointerleave', () => {
+    if (!mobileMode) resetPointer();
+  });
 
-  canvas.addEventListener('touchstart', (event) => {
-    const touch = event.touches[0];
-    if (touch) updatePointer(touch.clientX, touch.clientY, true);
-  }, { passive: true });
-  canvas.addEventListener('touchmove', (event) => {
-    const touch = event.touches[0];
-    if (touch) updatePointer(touch.clientX, touch.clientY, true);
-  }, { passive: true });
-  canvas.addEventListener('touchend', resetPointer, { passive: true });
-  canvas.addEventListener('touchcancel', resetPointer, { passive: true });
+  if (!mobileMode) {
+    canvas.addEventListener('touchstart', (event) => {
+      const touch = event.touches[0];
+      if (touch) updatePointer(touch.clientX, touch.clientY, true);
+    }, { passive: true });
+    canvas.addEventListener('touchmove', (event) => {
+      const touch = event.touches[0];
+      if (touch) updatePointer(touch.clientX, touch.clientY, true);
+    }, { passive: true });
+    canvas.addEventListener('touchend', resetPointer, { passive: true });
+    canvas.addEventListener('touchcancel', resetPointer, { passive: true });
+  }
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
   window.requestAnimationFrame(render);
