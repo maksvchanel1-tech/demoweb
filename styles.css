@@ -162,4 +162,35 @@
   .responsive-visual .device,.launch-orbit-dot{will-change:transform}
 }
 
+/* Benefits cards stay completely static on mobile. */
+@media(max-width:768px){
+  .bento-launch,.bento-telegram,.bento-responsive,.bento-code,
+  .bento-launch *,.bento-launch *:before,.bento-launch *:after,
+  .bento-telegram *,.bento-telegram *:before,.bento-telegram *:after,
+  .bento-responsive *,.bento-responsive *:before,.bento-responsive *:after,
+  .bento-code *,.bento-code *:before,.bento-code *:after{
+    animation:none!important;
+    transition:none!important;
+    transform:none!important;
+    will-change:auto!important;
+    filter:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  .bento-launch .launch-orbit-dot{
+    left:50%;
+    top:calc(50% - 83px);
+    right:auto;
+    margin:-3.5px 0 0 -3.5px;
+    translate:none!important;
+    rotate:none!important;
+    box-shadow:0 0 5px rgba(180,155,255,.7)!important;
+  }
+  .bento-telegram .telegram-paper{
+    translate:none!important;
+    rotate:none!important;
+  }
+  .bento-code .code-cursor{display:none!important}
+}
+
 
