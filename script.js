@@ -11,6 +11,7 @@ const tapCards = document.querySelectorAll('.bento-telegram, .bento-responsive')
 if (!isMobileViewport) tapCards.forEach((card) => {
   let tapTimer;
   const activateForTouch = (event) => {
+    if (window.innerWidth <= 768) return;
     if (event.pointerType && event.pointerType !== 'touch') return;
     card.classList.add('is-tapped');
     window.clearTimeout(tapTimer);
@@ -32,6 +33,7 @@ if (orbitDot && 'IntersectionObserver' in window) {
 }
 
 function adjustOrbitSpeed(targetRate) {
+  if (window.innerWidth <= 768) return;
   const animation = orbitDot?.getAnimations()[0];
   if (!animation) return;
 
@@ -139,7 +141,23 @@ function setCodeVisibility(isVisible) {
   }
 }
 
+function renderStaticCode() {
+  if (!codeVisual) return;
+  codeLines.forEach((line, index) => {
+    line.dataset.line = String(index + 1).padStart(2, '0');
+    line.textContent = line.dataset.code;
+    line.classList.remove('is-active', 'is-done');
+  });
+  codeVisual.querySelector('.code-cursor')?.style.setProperty('opacity', '0');
+  codeVisual.classList.remove('is-clearing');
+  codeCycleStarted = true;
+}
+
 function startCodeTypingCycle() {
+  if (window.innerWidth <= 768) {
+    renderStaticCode();
+    return;
+  }
   if (!codeVisual || codeCycleStarted) return;
   codeCycleStarted = true;
   const cursor = codeVisual.querySelector('.code-cursor');
@@ -212,7 +230,11 @@ function startCodeTypingCycle() {
   typeCycle();
 }
 
-if (codeVisual) {
+if (codeVisual && isMobileViewport) {
+  renderStaticCode();
+}
+
+if (codeVisual && !isMobileViewport) {
   if ('IntersectionObserver' in window) {
     const codeObserver = new IntersectionObserver((entries) => {
       setCodeVisibility(entries.some((entry) => entry.isIntersecting));
