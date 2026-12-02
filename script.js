@@ -6,6 +6,45 @@ const COOLDOWN_MS = 5 * 60 * 1000;
 
 const glowCards = document.querySelectorAll('.glow-card');
 
+const tapCards = document.querySelectorAll('.bento-telegram, .bento-responsive');
+tapCards.forEach((card) => {
+  let tapTimer;
+  const activateForTouch = (event) => {
+    if (event.pointerType && event.pointerType !== 'touch') return;
+    card.classList.add('is-tapped');
+    window.clearTimeout(tapTimer);
+    tapTimer = window.setTimeout(() => card.classList.remove('is-tapped'), 1800);
+  };
+  card.addEventListener('pointerdown', activateForTouch);
+  card.addEventListener('click', activateForTouch);
+});
+
+const orbitDot = document.querySelector('.launch-orbit-dot');
+const launchCard = orbitDot?.closest('.bento-launch');
+let playbackRateFrame;
+
+function adjustOrbitSpeed(targetRate) {
+  const animation = orbitDot?.getAnimations()[0];
+  if (!animation) return;
+
+  window.cancelAnimationFrame(playbackRateFrame);
+  const startRate = animation.playbackRate;
+  const startTime = performance.now();
+  const duration = 300;
+
+  function updateRate(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    const easedProgress = progress * progress * (3 - 2 * progress);
+    animation.playbackRate = startRate + (targetRate - startRate) * easedProgress;
+    if (progress < 1) playbackRateFrame = window.requestAnimationFrame(updateRate);
+  }
+
+  playbackRateFrame = window.requestAnimationFrame(updateRate);
+}
+
+launchCard?.addEventListener('pointerenter', () => adjustOrbitSpeed(2.5));
+launchCard?.addEventListener('pointerleave', () => adjustOrbitSpeed(1));
+
 glowCards.forEach((card) => {
   card.addEventListener('pointermove', (event) => {
     const bounds = card.getBoundingClientRect();
@@ -46,6 +85,90 @@ document.querySelectorAll('.demo-link').forEach((link) => {
     document.querySelector('#project-type').focus({ preventScroll: true });
   });
 });
+
+const codeVisual = document.querySelector('.code-visual');
+const codeLines = [...document.querySelectorAll('.code-line')];
+let codeCycleTimer;
+let codeCycleStarted = false;
+
+function startCodeTypingCycle() {
+  if (!codeVisual || codeCycleStarted) return;
+  codeCycleStarted = true;
+  const cursor = codeVisual.querySelector('.code-cursor');
+  codeLines.forEach((line, index) => {
+    line.dataset.line = String(index + 1).padStart(2, '0');
+    line.replaceChildren();
+    line.classList.remove('is-active', 'is-done');
+  });
+  cursor.style.opacity = '1';
+
+  const typeCycle = () => {
+    let lineIndex = 0;
+    let charIndex = 0;
+    codeVisual.classList.remove('is-clearing');
+
+    const typeNext = () => {
+      const line = codeLines[lineIndex];
+      const source = line.dataset.code;
+      if (charIndex === 0) line.classList.add('is-active');
+      if (charIndex < source.length) {
+        const character = source[charIndex];
+        const openTag = source.lastIndexOf('<', charIndex);
+        const closeTag = source.lastIndexOf('>', charIndex);
+        let tokenClass = 'syntax-text';
+        if (openTag > closeTag) {
+          const tagName = source.slice(openTag + 1).match(/^\/?[\w-]+/)?.[0] || '';
+          const tagNameEnd = openTag + 1 + tagName.length;
+          const quoteCount = (source.slice(openTag, charIndex).match(/"/g) || []).length;
+          tokenClass = charIndex < tagNameEnd ? 'syntax-tag' : quoteCount % 2 || character === '"' ? 'syntax-string' : 'syntax-attr';
+        }
+        const span = document.createElement('span');
+        span.className = tokenClass;
+        span.textContent = character;
+        line.append(span);
+        charIndex += 1;
+        cursor.style.left = `${37 + Math.min(line.scrollWidth, codeVisual.clientWidth - 48)}px`;
+        cursor.style.top = `${12 + lineIndex * 20}px`;
+        codeCycleTimer = window.setTimeout(typeNext, 48);
+        return;
+      }
+
+      line.classList.remove('is-active');
+      line.classList.add('is-done');
+      lineIndex += 1;
+      charIndex = 0;
+      if (lineIndex < codeLines.length) {
+        codeCycleTimer = window.setTimeout(typeNext, 120);
+        return;
+      }
+
+      codeCycleTimer = window.setTimeout(() => {
+        codeVisual.classList.add('is-clearing');
+        codeCycleTimer = window.setTimeout(() => {
+          codeLines.forEach((item) => {
+            item.replaceChildren();
+            item.classList.remove('is-active', 'is-done');
+          });
+          codeVisual.classList.remove('is-clearing');
+          cursor.style.left = '37px';
+          cursor.style.top = '12px';
+          codeCycleTimer = window.setTimeout(typeCycle, 250);
+        }, 500);
+      }, 2500);
+    };
+
+    typeNext();
+  };
+
+  typeCycle();
+}
+
+if (codeVisual) {
+  const codeObserver = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) startCodeTypingCycle();
+  }, { threshold: 0.35 });
+  codeObserver.observe(codeVisual);
+}
 
 const form = document.querySelector('#contact-form');
 const successMessage = document.querySelector('#form-success');
