@@ -6,8 +6,9 @@ const COOLDOWN_MS = 5 * 60 * 1000;
 
 const glowCards = document.querySelectorAll('.glow-card');
 
+const isMobileViewport = window.matchMedia('(max-width: 768px)').matches;
 const tapCards = document.querySelectorAll('.bento-telegram, .bento-responsive');
-tapCards.forEach((card) => {
+if (!isMobileViewport) tapCards.forEach((card) => {
   let tapTimer;
   const activateForTouch = (event) => {
     if (event.pointerType && event.pointerType !== 'touch') return;
@@ -15,13 +16,20 @@ tapCards.forEach((card) => {
     window.clearTimeout(tapTimer);
     tapTimer = window.setTimeout(() => card.classList.remove('is-tapped'), 1800);
   };
-  card.addEventListener('pointerdown', activateForTouch);
+  card.addEventListener('pointerdown', activateForTouch, { passive: true });
   card.addEventListener('click', activateForTouch);
 });
 
 const orbitDot = document.querySelector('.launch-orbit-dot');
 const launchCard = orbitDot?.closest('.bento-launch');
 let playbackRateFrame;
+
+if (orbitDot && 'IntersectionObserver' in window) {
+  const orbitObserver = new IntersectionObserver(([entry]) => {
+    orbitDot.getAnimations()[0]?.[entry.isIntersecting ? 'play' : 'pause']();
+  }, { threshold: 0.01 });
+  orbitObserver.observe(orbitDot);
+}
 
 function adjustOrbitSpeed(targetRate) {
   const animation = orbitDot?.getAnimations()[0];
@@ -42,10 +50,13 @@ function adjustOrbitSpeed(targetRate) {
   playbackRateFrame = window.requestAnimationFrame(updateRate);
 }
 
-launchCard?.addEventListener('pointerenter', () => adjustOrbitSpeed(2.5));
-launchCard?.addEventListener('pointerleave', () => adjustOrbitSpeed(1));
+if (!isMobileViewport) {
+  launchCard?.addEventListener('pointerenter', () => adjustOrbitSpeed(2.5));
+  launchCard?.addEventListener('pointerleave', () => adjustOrbitSpeed(1));
+}
 
 glowCards.forEach((card) => {
+  if (isMobileViewport) return;
   card.addEventListener('pointermove', (event) => {
     const bounds = card.getBoundingClientRect();
     card.style.setProperty('--glow-x', `${event.clientX - bounds.left}px`);
@@ -88,13 +99,51 @@ document.querySelectorAll('.demo-link').forEach((link) => {
 
 const codeVisual = document.querySelector('.code-visual');
 const codeLines = [...document.querySelectorAll('.code-line')];
-let codeCycleTimer;
+let codeCycleTimer = 0;
 let codeCycleStarted = false;
+let codeVisible = false;
+let pendingCodeCallback = null;
+let pendingCodeDelay = 0;
+let codeDeadline = 0;
+
+function scheduleCode(callback, delay) {
+  window.clearTimeout(codeCycleTimer);
+  pendingCodeCallback = callback;
+  pendingCodeDelay = delay;
+  if (!codeVisible) return;
+
+  codeDeadline = performance.now() + delay;
+  codeCycleTimer = window.setTimeout(() => {
+    codeCycleTimer = 0;
+    pendingCodeCallback = null;
+    pendingCodeDelay = 0;
+    callback();
+  }, delay);
+}
+
+function setCodeVisibility(isVisible) {
+  codeVisible = isVisible;
+  if (!isVisible) {
+    if (codeCycleTimer) {
+      window.clearTimeout(codeCycleTimer);
+      codeCycleTimer = 0;
+      pendingCodeDelay = Math.max(0, codeDeadline - performance.now());
+    }
+    return;
+  }
+
+  if (pendingCodeCallback) {
+    scheduleCode(pendingCodeCallback, pendingCodeDelay);
+  } else if (!codeCycleStarted) {
+    startCodeTypingCycle();
+  }
+}
 
 function startCodeTypingCycle() {
   if (!codeVisual || codeCycleStarted) return;
   codeCycleStarted = true;
   const cursor = codeVisual.querySelector('.code-cursor');
+  const cursorMaxLeft = Math.max(0, codeVisual.clientWidth - 48);
   codeLines.forEach((line, index) => {
     line.dataset.line = String(index + 1).padStart(2, '0');
     line.replaceChildren();
@@ -127,9 +176,9 @@ function startCodeTypingCycle() {
         span.textContent = character;
         line.append(span);
         charIndex += 1;
-        cursor.style.left = `${37 + Math.min(line.scrollWidth, codeVisual.clientWidth - 48)}px`;
+        cursor.style.left = `${37 + Math.min(charIndex * 4.8, cursorMaxLeft)}px`;
         cursor.style.top = `${12 + lineIndex * 20}px`;
-        codeCycleTimer = window.setTimeout(typeNext, 48);
+        scheduleCode(typeNext, 48);
         return;
       }
 
@@ -138,13 +187,13 @@ function startCodeTypingCycle() {
       lineIndex += 1;
       charIndex = 0;
       if (lineIndex < codeLines.length) {
-        codeCycleTimer = window.setTimeout(typeNext, 120);
+        scheduleCode(typeNext, 120);
         return;
       }
 
-      codeCycleTimer = window.setTimeout(() => {
+      scheduleCode(() => {
         codeVisual.classList.add('is-clearing');
-        codeCycleTimer = window.setTimeout(() => {
+        scheduleCode(() => {
           codeLines.forEach((item) => {
             item.replaceChildren();
             item.classList.remove('is-active', 'is-done');
@@ -152,7 +201,7 @@ function startCodeTypingCycle() {
           codeVisual.classList.remove('is-clearing');
           cursor.style.left = '37px';
           cursor.style.top = '12px';
-          codeCycleTimer = window.setTimeout(typeCycle, 250);
+          scheduleCode(typeCycle, 250);
         }, 500);
       }, 2500);
     };
@@ -164,10 +213,14 @@ function startCodeTypingCycle() {
 }
 
 if (codeVisual) {
-  const codeObserver = new IntersectionObserver((entries) => {
-    if (entries.some((entry) => entry.isIntersecting)) startCodeTypingCycle();
-  }, { threshold: 0.35 });
-  codeObserver.observe(codeVisual);
+  if ('IntersectionObserver' in window) {
+    const codeObserver = new IntersectionObserver((entries) => {
+      setCodeVisibility(entries.some((entry) => entry.isIntersecting));
+    }, { threshold: 0.35 });
+    codeObserver.observe(codeVisual);
+  } else {
+    setCodeVisibility(true);
+  }
 }
 
 const form = document.querySelector('#contact-form');
