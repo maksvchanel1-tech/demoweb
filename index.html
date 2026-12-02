@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="orbit.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
@@ -27,13 +28,13 @@
     <section class="hero section-shell">
       <div class="ambient-orb" aria-hidden="true"></div>
       <div class="hero-content">
-        <div class="eyebrow"><span class="status-dot"></span> ВЕБ-РАЗРАБОТКА <span class="eyebrow-divider">/</span> 2025</div>
+        <div class="eyebrow"><span class="status-dot"></span> ВЕБ-РАЗРАБОТКА <span class="eyebrow-divider">/</span> 2026</div>
         <h1>Создаю сайты<br><span class="gradient-text">под ключ</span><br>от идеи до запуска.</h1>
         <p class="hero-copy">Обсудим задачу, согласуем дизайн и сроки. Обычно сайт готов за 2–3 дня.</p>
         <div class="hero-actions"><a class="button button-primary" href="#projects">Смотреть проекты <span aria-hidden="true">↓</span></a><a class="button button-quiet" href="#contact">Обсудить задачу <span aria-hidden="true">↗</span></a></div>
         <div class="hero-meta"><span><span class="meta-line"></span> ДИЗАЙН + РАЗРАБОТКА</span><span>HTML / CSS / JS</span></div>
       </div>
-      <div class="hero-aside" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-cross">✳</div><span class="hero-aside-label">BUILT WITH INTENT<br>© 2025</span></div>
+      <div class="hero-aside" aria-hidden="true"><canvas class="orbit-canvas"></canvas><span class="hero-aside-label">BUILT WITH INTENT<br>© 2026</span></div>
     </section>
 
     <section class="section-shell projects-section" id="projects">
@@ -52,7 +53,7 @@
           <div class="project-tags"><span>HTML / CSS</span><span>COFFEE SHOP</span><span>RESPONSIVE</span></div>
         </article>
         <article class="project-card glow-card" data-glow="cyan">
-          <div class="project-visual visual-esports"><div class="esports-ui"><div class="esports-top"><span>VANTA<span class="accent-dot">.</span></span><span>ROSTER　 MATCHES　 SHOP</span><b>JOIN TEAM ↗</b></div><div class="esports-main"><div class="esports-vertical">EST. MMXX</div><div><span class="esports-kicker">NO SECOND PLACE</span><strong>PLAY<br><em>WITHOUT</em><br>LIMITS<span class="accent-dot">.</span></strong><div class="esports-season">SEASON 04 <span>—</span> 2025</div></div><div class="esports-sigil">V</div></div><div class="esports-bottom"><span>EUROPEAN ESPORTS CLUB</span><span>SCROLL TO EXPLORE ↓</span></div></div><span class="visual-caption">VANTA / ESPORTS CLUB</span></div>
+          <div class="project-visual visual-esports"><div class="esports-ui"><div class="esports-top"><span>VANTA<span class="accent-dot">.</span></span><span>ROSTER　 MATCHES　 SHOP</span><b>JOIN TEAM ↗</b></div><div class="esports-main"><div class="esports-vertical">EST. MMXX</div><div><span class="esports-kicker">NO SECOND PLACE</span><strong>PLAY<br><em>WITHOUT</em><br>LIMITS<span class="accent-dot">.</span></strong><div class="esports-season">SEASON 04 <span>—</span> 2026</div></div><div class="esports-sigil">V</div></div><div class="esports-bottom"><span>EUROPEAN ESPORTS CLUB</span><span>SCROLL TO EXPLORE ↓</span></div></div><span class="visual-caption">VANTA / ESPORTS CLUB</span></div>
           <div class="project-info"><div><div class="project-index">03 — GAMING / КОНЦЕПТ</div><h3>Vanta Club <span class="project-arrow">↗</span></h3><p>Концепт сайта для киберспортивной команды.</p></div><a class="button button-outline" href="https://maksvchanel1-tech.github.io/VantaClub/" target="_blank" rel="noopener noreferrer">Открыть демо <span aria-hidden="true">↗</span></a></div>
           <div class="project-tags"><span>HTML / CSS</span><span>ANIMATION</span><span>RESPONSIVE</span></div>
         </article>
@@ -63,9 +64,9 @@
       <div class="section-heading"><div><div class="section-kicker">02 / КАК Я РАБОТАЮ</div><h2>Почему со мной <span class="heading-dim">удобно.</span></h2></div><p>Обсуждаем задачу, сроки<br>и детали до начала работы.</p></div>
       <div class="bento-grid">
         <article class="bento-card bento-launch glow-card"><div class="bento-top"><span class="bento-number">01 / СРОКИ</span><span class="bento-icon icon-clock">◷</span></div><div class="launch-visual"><div class="launch-ring"><span>48</span><small>ЧАСОВ</small></div><div class="launch-orbit-dot"></div></div><div><h3>Запуск за 48 часов</h3><p>От согласования задачи до готовой страницы — обычно 48 часов.</p></div></article>
-        <article class="bento-card bento-telegram glow-card"><div class="bento-top"><span class="bento-number">02 / НА СВЯЗИ</span><span class="bento-icon">↗</span></div><div class="telegram-visual"><div class="telegram-bubble">Новая заявка <span>с сайта</span><b>●</b></div><div class="telegram-paper">✈</div><div class="telegram-caption">ПРЯМО В TELEGRAM</div></div><div><h3>Заявки сразу в Telegram</h3><p>Заявки с сайта будут приходить прямо в Telegram.</p></div></article>
+        <article class="bento-card bento-telegram glow-card"><div class="bento-top"><span class="bento-number">02 / НА СВЯЗИ</span><span class="bento-icon">↗</span></div><div class="telegram-visual"><div class="telegram-bubble"><span class="telegram-message">Новая заявка <span class="telegram-origin">с сайта</span></span><b class="telegram-status" aria-hidden="true">●</b><strong class="telegram-sent">Отправлено ✓</strong></div><div class="telegram-paper" aria-hidden="true"></div><div class="telegram-caption">ПРЯМО В TELEGRAM</div></div><div><h3>Заявки сразу в Telegram</h3><p>Заявки с сайта будут приходить прямо в Telegram.</p></div></article>
         <article class="bento-card bento-responsive glow-card"><div class="bento-top"><span class="bento-number">03 / НА ЛЮБОМ ЭКРАНЕ</span><span class="bento-icon">⌘</span></div><div class="responsive-visual"><div class="device device-desktop"><span></span><i></i></div><div class="device device-tablet"><span></span><i></i></div><div class="device device-phone"><span></span><i></i></div></div><div><h3>Адаптив под любые экраны</h3><p>Сайт будет удобен на телефоне, планшете и компьютере.</p></div></article>
-        <article class="bento-card bento-code glow-card"><div class="bento-top"><span class="bento-number">04 / БЕЗ КОНСТРУКТОРОВ</span><span class="bento-icon">{ }</span></div><div class="code-visual"><span><i>01</i> <b>&lt;section</b> class=<em>"idea"</em><b>&gt;</b></span><span><i>02</i>　 Сделано под задачу</span><span><i>03</i> <b>&lt;/section&gt;</b></span><span class="code-cursor">_</span></div><div><h3>Чистый код</h3><p>Без конструкторов и лишнего кода. Сайт можно будет развивать дальше.</p></div></article>
+        <article class="bento-card bento-code glow-card"><div class="bento-top"><span class="bento-number">04 / БЕЗ КОНСТРУКТОРОВ</span><span class="bento-icon">{ }</span></div><div class="code-visual" aria-label="Пример кода"><div class="code-line" data-code="&lt;section class=&quot;idea&quot;&gt;"></div><div class="code-line" data-code="  Сделано под задачу"></div><div class="code-line" data-code="  &lt;span&gt;Идея → результат&lt;/span&gt;"></div><div class="code-line" data-code="&lt;/section&gt;"></div><span class="code-cursor" aria-hidden="true">_</span></div><div><h3>Чистый код</h3><p>Без конструкторов и лишнего кода. Сайт можно будет развивать дальше.</p></div></article>
       </div>
     </section>
 
@@ -82,7 +83,7 @@
           <p class="form-success" id="form-success" role="status" aria-live="polite"></p>
         </form>
       </div>
-      <footer class="site-footer"><a class="brand" href="#top"><span class="brand-mark">&lt;D/&gt;</span><span>DEV <i>//</i> STUDIO</span></a><div class="creator-mark" aria-label="Создатели: @KFCking333 и @LZG_gebhardBoden"><span class="creator-label">MADE BY</span><strong>@KFCking333</strong><i aria-hidden="true">×</i><strong>@LZG_gebhardBoden</strong></div><a href="#top" class="back-top">НАВЕРХ ↑</a><span class="copyright">© 2025</span></footer>
+      <footer class="site-footer"><a class="brand" href="#top"><span class="brand-mark">&lt;D/&gt;</span><span>DEV <i>//</i> STUDIO</span></a><div class="creator-mark" aria-label="Создатели: @KFCking333 и @LZG_gebhardBoden"><span class="creator-label">MADE BY</span><strong>@KFCking333</strong><i aria-hidden="true">×</i><strong>@LZG_gebhardBoden</strong></div><a href="#top" class="back-top">НАВЕРХ ↑</a><span class="copyright">© 2026</span></footer>
     </section>
   </main>
   <script>
