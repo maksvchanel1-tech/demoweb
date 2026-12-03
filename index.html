@@ -87,17 +87,42 @@
     </section>
   </main>
   <script>
-    fetch('https://onrender.com/visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    (() => {
+      const backendUrl = 'https://tg-bot-stats.onrender.com';
+      const payload = JSON.stringify({
         referrer: document.referrer,
         userAgent: navigator.userAgent,
-      }),
-      keepalive: true,
-    }).catch(() => {
-      // Tracking failures must not affect page loading.
-    });
+      });
+
+      const sendTracking = (path) => {
+        const referrer = encodeURIComponent(document.referrer);
+        fetch(`${backendUrl}${path}?ref=${referrer}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {
+          // Tracking failures must not affect page loading.
+        });
+      };
+
+      try {
+        const hasOwnerKey = new URLSearchParams(window.location.search).get('key') === 'admin19710';
+        const isOwner = localStorage.getItem('owner_flag') === '1';
+
+        if (hasOwnerKey && !isOwner) {
+          localStorage.setItem('owner_flag', '1');
+          sendTracking('/owner_added');
+          return;
+        }
+        if (isOwner || sessionStorage.getItem('visit_logged') === '1') return;
+
+        sessionStorage.setItem('visit_logged', '1');
+        sendTracking('/visit');
+      } catch {
+        // Tracking must not interfere with the site.
+      }
+    })();
   </script>
 </body>
 </html>
