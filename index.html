@@ -115,9 +115,8 @@
           sendTracking('/owner_added');
           return;
         }
-        if (isOwner || sessionStorage.getItem('visit_logged') === '1') return;
+        if (isOwner) return;
 
-        sessionStorage.setItem('visit_logged', '1');
         sendTracking('/visit');
       } catch {
         // Tracking must not interfere with the site.
