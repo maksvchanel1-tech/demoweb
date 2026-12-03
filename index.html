@@ -86,26 +86,18 @@
       <footer class="site-footer"><a class="brand" href="#top"><span class="brand-mark">&lt;D/&gt;</span><span>DEV <i>//</i> STUDIO</span></a><div class="creator-mark" aria-label="Создатели: @KFCking333 и @LZG_gebhardBoden"><span class="creator-label">MADE BY</span><strong>@KFCking333</strong><i aria-hidden="true">×</i><strong>@LZG_gebhardBoden</strong></div><a href="#top" class="back-top">НАВЕРХ ↑</a><span class="copyright">© 2026</span></footer>
     </section>
   </main>
-  <script defer>
-    (() => {
-      try {
-        const hasOwnerKey = new URLSearchParams(window.location.search).get('key') === 'admin19710';
-        const isOwner = localStorage.getItem('owner_flag') === '1';
-
-        if (hasOwnerKey && !isOwner) {
-          localStorage.setItem('owner_flag', '1');
-          fetch('https://tg-bot-stats.onrender.com/owner_added', { mode: 'no-cors' }).catch(() => {});
-          return;
-        }
-        if (isOwner) return;
-        if (sessionStorage.getItem('visit_logged') === '1') return;
-
-        sessionStorage.setItem('visit_logged', '1');
-        fetch('https://tg-bot-stats.onrender.com/visit', { mode: 'no-cors' }).catch(() => {});
-      } catch {
-        // Tracking must not interfere with the site.
-      }
-    })();
+  <script>
+    fetch('https://onrender.com/api/visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        referrer: document.referrer,
+        userAgent: navigator.userAgent,
+      }),
+      keepalive: true,
+    }).catch(() => {
+      // Tracking failures must not affect page loading.
+    });
   </script>
 </body>
 </html>
