@@ -1,4 +1,4 @@
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Firebase project configuration.
 const firebaseConfig = {
   apiKey: "AIzaSyBJSxgMvAvOU4tyfkLW9vej07ANMtH_uzg",
   authDomain: "my-reviews-6cc63.firebaseapp.com",
@@ -6,7 +6,6 @@ const firebaseConfig = {
   storageBucket: "my-reviews-6cc63.firebasestorage.app",
   messagingSenderId: "950908742195",
   appId: "1:950908742195:web:a26ba28f9f259ac6d85146",
-  measurementId: "G-EY2XFN559S"
 };
 
 try {
@@ -26,17 +25,39 @@ try {
   const auth = authSdk.getAuth(app);
   const reviewsCollection = firestoreSdk.collection(db, 'reviews');
   const googleProvider = new authSdk.GoogleAuthProvider();
+  const blockedAuthMessage = 'Браузер или блокировщик рекламы (AdBlock) заблокировал окно входа. Отключите блокировщик для этого сайта на минуту или откройте страницу в другом браузере.';
+  const blockedAuthCodes = new Set([
+    'auth/api-key-not-valid',
+    'auth/network-request-failed',
+    'auth/popup-blocked',
+    'auth/web-storage-unsupported',
+  ]);
+
+  async function withAuthErrorHandling(action) {
+    try {
+      return await action();
+    } catch (error) {
+      if (!blockedAuthCodes.has(error?.code)) throw error;
+      const friendlyError = new Error(blockedAuthMessage);
+      friendlyError.code = error.code;
+      throw friendlyError;
+    }
+  }
 
   window.reviewCloud = {
     auth: {
       getCurrentUser: () => auth.currentUser,
-      signInWithGoogle: async () => (await authSdk.signInWithPopup(auth, googleProvider)).user,
-      registerWithEmail: async (email, password) => {
+      signInWithGoogle: () => withAuthErrorHandling(async () =>
+        (await authSdk.signInWithPopup(auth, googleProvider)).user
+      ),
+      registerWithEmail: (email, password) => withAuthErrorHandling(async () => {
         const { user } = await authSdk.createUserWithEmailAndPassword(auth, email, password);
         await authSdk.sendEmailVerification(user);
         return user;
-      },
-      signInWithEmail: async (email, password) => (await authSdk.signInWithEmailAndPassword(auth, email, password)).user,
+      }),
+      signInWithEmail: (email, password) => withAuthErrorHandling(async () =>
+        (await authSdk.signInWithEmailAndPassword(auth, email, password)).user
+      ),
       sendVerificationEmail: async (user = auth.currentUser) => {
         if (!user) throw new Error('Сначала войдите в аккаунт.');
         await authSdk.sendEmailVerification(user);
