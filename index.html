@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="styles.css">
   <script src="orbit.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="reviews.js" defer></script>
+  <script type="module" src="firebase-reviews.js"></script>
 </head>
 <body>
   <div class="page-noise" aria-hidden="true"></div>
@@ -20,6 +22,7 @@
     <nav class="nav-links" aria-label="Основная навигация">
       <a href="#projects">Проекты</a><a href="#services">Услуги</a><a href="#contact">Контакты</a>
     </nav>
+    <a class="reviews-header-link" href="#reviews">★ Отзывы <span class="review-count">0</span></a>
     <a class="button button-small button-primary nav-cta" href="#contact">Заказать сайт <span aria-hidden="true">↗</span></a>
     <button class="menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false"><span></span><span></span></button>
   </header>
@@ -31,7 +34,7 @@
         <div class="eyebrow"><span class="status-dot"></span> ВЕБ-РАЗРАБОТКА <span class="eyebrow-divider">/</span> 2026</div>
         <h1>Создаю сайты<br><span class="gradient-text">под ключ</span><br>от идеи до запуска.</h1>
         <p class="hero-copy">Обсудим задачу, согласуем дизайн и сроки. Обычно сайт готов за 2–3 дня.</p>
-        <div class="hero-actions"><a class="button button-primary" href="#projects">Смотреть проекты <span aria-hidden="true">↓</span></a><a class="button button-quiet" href="#contact">Обсудить задачу <span aria-hidden="true">↗</span></a></div>
+        <div class="hero-actions"><a class="button button-primary" href="#projects">Смотреть проекты <span aria-hidden="true">↓</span></a><a class="button button-quiet" href="#contact">Обсудить задачу <span aria-hidden="true">↗</span></a><a class="reviews-hero-link" href="#reviews"><span class="review-avatars" aria-hidden="true"><i>А</i><i>М</i><i>К</i></span><span><strong>5.0 <b>★</b></strong> Смотреть отзывы клиентов</span></a></div>
         <div class="hero-meta"><span><span class="meta-line"></span> ДИЗАЙН + РАЗРАБОТКА</span><span>HTML / CSS / JS</span></div>
       </div>
       <div class="hero-aside" aria-hidden="true"><canvas class="orbit-canvas"></canvas><span class="hero-aside-label">BUILT WITH INTENT<br>© 2026</span></div>
@@ -60,8 +63,14 @@
       </div>
     </section>
 
+    <section class="section-shell reviews-section" id="reviews">
+      <div class="section-heading"><div><div class="section-kicker">02 / МНЕНИЕ КЛИЕНТОВ</div><h2>Отзывы <span class="heading-dim">клиентов.</span></h2></div><p>Реальные сайты и впечатления<br>о совместной работе.</p></div>
+      <div class="reviews-toolbar"><div class="reviews-summary"><strong>5.0 <span>★</span></strong><span>ОТЗЫВЫ И САЙТЫ КЛИЕНТОВ</span></div><button class="button button-primary review-open-button" type="button">Оставить отзыв <span aria-hidden="true">↗</span></button></div>
+      <div class="reviews-grid" id="reviews-grid" aria-live="polite"></div>
+    </section>
+
     <section class="section-shell services-section" id="services">
-      <div class="section-heading"><div><div class="section-kicker">02 / КАК Я РАБОТАЮ</div><h2>Почему со мной <span class="heading-dim">удобно.</span></h2></div><p>Обсуждаем задачу, сроки<br>и детали до начала работы.</p></div>
+      <div class="section-heading"><div><div class="section-kicker">03 / КАК Я РАБОТАЮ</div><h2>Почему со мной <span class="heading-dim">удобно.</span></h2></div><p>Обсуждаем задачу, сроки<br>и детали до начала работы.</p></div>
       <div class="bento-grid">
         <article class="bento-card bento-launch glow-card"><div class="bento-top"><span class="bento-number">01 / СРОКИ</span><span class="bento-icon icon-clock">◷</span></div><div class="launch-visual"><div class="launch-ring"><span>48</span><small>ЧАСОВ</small></div><div class="launch-orbit-dot"></div></div><div><h3>Запуск за 48 часов</h3><p>От согласования задачи до готовой страницы — обычно 48 часов.</p></div></article>
         <article class="bento-card bento-telegram glow-card"><div class="bento-top"><span class="bento-number">02 / НА СВЯЗИ</span><span class="bento-icon">↗</span></div><div class="telegram-visual"><div class="telegram-bubble"><span class="telegram-message">Новая заявка <span class="telegram-origin">с сайта</span></span><b class="telegram-status" aria-hidden="true">●</b><strong class="telegram-sent">Отправлено ✓</strong></div><div class="telegram-paper" aria-hidden="true"></div><div class="telegram-caption">ПРЯМО В TELEGRAM</div></div><div><h3>Заявки сразу в Telegram</h3><p>Заявки с сайта будут приходить прямо в Telegram.</p></div></article>
@@ -72,7 +81,7 @@
 
     <section class="section-shell contact-section" id="contact">
       <div class="contact-panel glow-card">
-        <div class="contact-copy"><div class="section-kicker">03 / КОНТАКТЫ</div><h2>Есть идея?<br><span class="gradient-text">Давайте обсудим.</span></h2><p>Опишите задачу — обсудим формат, сроки и стоимость.</p><div class="contact-note"><span class="status-dot"></span> ОТВЕЧАЮ В ТЕЧЕНИЕ ДНЯ</div></div>
+        <div class="contact-copy"><div class="section-kicker">04 / КОНТАКТЫ</div><h2>Есть идея?<br><span class="gradient-text">Давайте обсудим.</span></h2><p>Опишите задачу — обсудим формат, сроки и стоимость.</p><div class="contact-note"><span class="status-dot"></span> ОТВЕЧАЮ В ТЕЧЕНИЕ ДНЯ</div></div>
         <form class="contact-form" id="contact-form">
           <label for="name">Имя</label><input id="name" name="name" type="text" placeholder="Как к вам обращаться?" autocomplete="name" required>
           <label for="telegram">Ваш Telegram <span class="label-muted">(@username)</span></label><input id="telegram" name="telegram" type="text" placeholder="@username" required>
@@ -85,42 +94,41 @@
       </div>
       <footer class="site-footer"><a class="brand" href="#top"><span class="brand-mark">&lt;D/&gt;</span><span>DEV <i>//</i> STUDIO</span></a><div class="creator-mark" aria-label="Создатели: @KFCking333 и @LZG_gebhardBoden"><span class="creator-label">MADE BY</span><strong>@KFCking333</strong><i aria-hidden="true">×</i><strong>@LZG_gebhardBoden</strong></div><a href="#top" class="back-top">НАВЕРХ ↑</a><span class="copyright">© 2026</span></footer>
     </section>
+    <dialog class="review-dialog" id="review-dialog" aria-labelledby="review-dialog-title">
+      <div class="review-dialog-head"><div><div class="section-kicker">ОТЗЫВЫ / ФОРМА</div><h2 id="review-dialog-title">Оставить отзыв</h2></div><button class="review-dialog-close" type="button" aria-label="Закрыть окно">×</button></div>
+      <div class="review-step review-identity-step">
+        <p class="review-dialog-intro">Сначала подтвердите контакт. Затем заполните отзыв и добавьте ссылку на готовый сайт.</p>
+        <div class="identity-options" role="group" aria-label="Способ подтверждения"><button class="identity-option is-selected" type="button" data-auth="email">Почта</button><button class="identity-option" type="button" data-auth="vk">Профиль ВК</button></div>
+        <div class="identity-panel" data-panel="email"><label for="review-email">Ваш email</label><input id="review-email" type="email" autocomplete="email" placeholder="name@example.com"><label class="identity-confirm"><input id="email-confirm" type="checkbox"> Подтверждаю, что у меня есть доступ к этому адресу</label><p class="identity-hint">В локальном режиме это подтверждение не проверяется письмом. Для настоящей email-верификации подключите Firebase Authentication.</p></div>
+        <div class="identity-panel" data-panel="vk" hidden><label for="review-vk">Ссылка на профиль ВК</label><input id="review-vk" type="url" placeholder="https://vk.com/username"><p class="identity-hint">Укажите ссылку на свой профиль в формате vk.com/…</p></div>
+        <button class="button button-primary review-continue" type="button">Подтвердить и продолжить <span aria-hidden="true">→</span></button>
+        <p class="review-form-message" aria-live="polite"></p>
+      </div>
+      <form class="review-step review-entry-step" hidden>
+        <div class="verified-identity"></div>
+        <label for="review-name">Имя</label><input id="review-name" name="name" type="text" autocomplete="name" required maxlength="60" placeholder="Как вас представить?">
+        <label for="review-site">Ссылка на готовый сайт</label><input id="review-site" name="site" type="url" required placeholder="https://example.com" pattern="https://.+">
+        <label>Ваша оценка</label><div class="rating-picker" role="radiogroup" aria-label="Оценка от 1 до 5"><button type="button" role="radio" aria-checked="false" aria-label="1 звезда" data-rating="1">★</button><button type="button" role="radio" aria-checked="false" aria-label="2 звезды" data-rating="2">★</button><button type="button" role="radio" aria-checked="false" aria-label="3 звезды" data-rating="3">★</button><button type="button" role="radio" aria-checked="false" aria-label="4 звезды" data-rating="4">★</button><button type="button" role="radio" aria-checked="true" aria-label="5 звёзд" data-rating="5">★</button></div>
+        <label for="review-text">Текст отзыва</label><textarea id="review-text" name="text" rows="4" required minlength="12" maxlength="600" placeholder="Расскажите о работе над сайтом"></textarea>
+        <button class="button button-primary review-submit" type="submit">Опубликовать отзыв <span aria-hidden="true">↗</span></button><p class="review-form-message" aria-live="polite"></p>
+      </form>
+    </dialog>
   </main>
   <script>
     (() => {
       const backendUrl = 'https://tg-bot-stats.onrender.com';
-      const payload = JSON.stringify({
-        referrer: document.referrer,
-        userAgent: navigator.userAgent,
-      });
-
+      const payload = JSON.stringify({ referrer: document.referrer, userAgent: navigator.userAgent });
       const sendTracking = (path) => {
         const referrer = encodeURIComponent(document.referrer);
-        fetch(`${backendUrl}${path}?ref=${referrer}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-          keepalive: true,
-        }).catch(() => {
-          // Tracking failures must not affect page loading.
-        });
+        fetch(`${backendUrl}${path}?ref=${referrer}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
       };
-
       try {
         const hasOwnerKey = new URLSearchParams(window.location.search).get('key') === 'admin19710';
         const isOwner = localStorage.getItem('owner_flag') === '1';
-
-        if (hasOwnerKey && !isOwner) {
-          localStorage.setItem('owner_flag', '1');
-          sendTracking('/owner_added');
-          return;
-        }
+        if (hasOwnerKey && !isOwner) { localStorage.setItem('owner_flag', '1'); sendTracking('/owner_added'); return; }
         if (isOwner) return;
-
         sendTracking('/visit');
-      } catch {
-        // Tracking must not interfere with the site.
-      }
+      } catch {}
     })();
   </script>
 </body>
