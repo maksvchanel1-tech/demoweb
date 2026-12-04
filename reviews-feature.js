@@ -5,15 +5,16 @@
   if (window.__reviewsFeatureLoaded) return;
   window.__reviewsFeatureLoaded = true;
 
-  // Add Firebase web config here. Leave the placeholders to use localStorage.
-  const firebaseConfig = window.REVIEWS_FIREBASE_CONFIG || {
-    apiKey: 'YOUR_API_KEY',
-    authDomain: 'YOUR_PROJECT.firebaseapp.com',
-    projectId: 'YOUR_PROJECT_ID',
-    appId: 'YOUR_APP_ID',
+  const firebaseConfig = {
+    apiKey: "AIzaSyBJSxgMvAvOU4tyfKLW9vej07ANMtH_uzg",
+    authDomain: "my-reviews-6cc63.firebaseapp.com",
+    projectId: "my-reviews-6cc63",
+    storageBucket: "my-reviews-6cc63.firebasestorage.app",
+    messagingSenderId: "950908742195",
+    appId: "1:950908742195:web:a26ba28f9f259ac6d85146",
+    measurementId: "G-EY2XFN559S"
   };
-  const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('YOUR_')
-    && firebaseConfig.projectId && !firebaseConfig.projectId.startsWith('YOUR_');
+  const configured = true;
   const storageKey = 'client-reviews-v1';
   const demoReviews = [
     { id: 'demo-1', name: 'Анна Морозова', contact: 'vk.com/anna_morozova', site: 'https://example.com', rating: 5, text: 'Получился аккуратный и быстрый сайт. Все договорённости соблюдены, правки внесли оперативно.', demo: true },
