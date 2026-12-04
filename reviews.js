@@ -13,10 +13,7 @@
   const entryMessage = dialog.querySelector('.review-entry-step .review-form-message');
   const identityStep = dialog.querySelector('.review-identity-step');
   const entryStep = dialog.querySelector('.review-entry-step');
-  const identityPanels = [...dialog.querySelectorAll('.identity-panel')];
-  const authButtons = [...dialog.querySelectorAll('.identity-option')];
   let reviews = readLocalReviews();
-  let authMethod = 'email';
   let rating = 5;
   let identity = null;
 
@@ -119,11 +116,6 @@
     averageTarget.innerHTML = `${average.toFixed(1)} <span>★</span>`;
   }
 
-  function updateAuthPanels() {
-    authButtons.forEach((button) => button.classList.toggle('is-selected', button.dataset.auth === authMethod));
-    identityPanels.forEach((panel) => { panel.hidden = panel.dataset.panel !== authMethod; });
-    dialogMessage.textContent = '';
-  }
 
   document.querySelectorAll('.reviews-header-link,.reviews-hero-link').forEach((link) => {
     link.addEventListener('click', (event) => {
@@ -137,37 +129,100 @@
     identity = null;
     dialogMessage.textContent = '';
     entryMessage.textContent = '';
+    dialog.querySelector('.review-verify-email').hidden = true;
     dialog.showModal();
+    const user = window.reviewCloud?.auth?.getCurrentUser();
+    if (user?.emailVerified) showReviewForm(user);
+    else if (user) dialogMessage.textContent = `Подтвердите email ${user.email}, затем нажмите кнопку проверки.`;
   });
   dialog.querySelector('.review-dialog-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
-  authButtons.forEach((button) => button.addEventListener('click', () => {
-    authMethod = button.dataset.auth;
-    updateAuthPanels();
-  }));
-  dialog.querySelector('.review-continue').addEventListener('click', () => {
-    if (authMethod === 'email') {
-      const emailInput = dialog.querySelector('#review-email');
-      const confirmInput = dialog.querySelector('#email-confirm');
-      if (!emailInput.reportValidity()) return;
-      if (!confirmInput.checked) { dialogMessage.textContent = 'Подтвердите, что у вас есть доступ к этому адресу.'; return; }
-      identity = { value: emailInput.value.trim(), label: 'Почта' };
-    } else {
-      const vkInput = dialog.querySelector('#review-vk');
-      const value = vkInput.value.trim();
-      if (!/^https?:\/\/(www\.)?vk\.com\/[a-zA-Z0-9_.]+\/?$/i.test(value)) {
-        vkInput.setCustomValidity('Введите ссылку вида https://vk.com/username');
-        vkInput.reportValidity();
-        vkInput.addEventListener('input', () => vkInput.setCustomValidity(''), { once: true });
-        return;
-      }
-      identity = { value, label: 'Профиль ВК' };
+
+  function showReviewForm(user) {
+    if (!user?.uid || !user.email || !user.emailVerified) {
+      dialogMessage.textContent = 'Нужен авторизованный аккаунт с подтверждённым email.';
+      return;
     }
-    dialog.querySelector('.verified-identity').textContent = `Контакт: ${identity.value}`;
+    identity = user;
+    const verified = dialog.querySelector('.verified-identity');
+    verified.replaceChildren();
+    if (user.photoURL) {
+      const avatar = document.createElement('img');
+      avatar.src = user.photoURL;
+      avatar.alt = '';
+      avatar.referrerPolicy = 'no-referrer';
+      verified.append(avatar);
+    }
+    const label = document.createElement('span');
+    label.textContent = `Подтверждено: ${user.email}`;
+    verified.append(label);
+    const nameInput = dialog.querySelector('#review-name');
+    if (user.displayName && !nameInput.value) nameInput.value = user.displayName.slice(0, 60);
+    dialogMessage.textContent = '';
     identityStep.hidden = true;
     entryStep.hidden = false;
-    dialog.querySelector('#review-name').focus();
-  });
+    nameInput.focus();
+  }
+
+  function authApi() {
+    return window.reviewCloud?.auth || null;
+  }
+
+  async function runAuth(action) {
+    dialogMessage.textContent = '';
+    const auth = authApi();
+    if (!auth) {
+      dialogMessage.textContent = 'Firebase Auth недоступен. Проверьте подключение и настройки Firebase.';
+      return;
+    }
+    try { await action(auth); }
+    catch (error) {
+      console.error('Firebase Authentication error:', error);
+      dialogMessage.textContent = error.code === 'auth/operation-not-allowed'
+        ? 'Включите этот способ входа в Firebase Console → Authentication → Sign-in method.'
+        : error.code === 'auth/weak-password'
+          ? 'Пароль должен содержать не менее 6 символов.'
+          : error.code === 'auth/popup-closed-by-user'
+            ? 'Окно входа закрыто до завершения авторизации.'
+            : error.message || 'Не удалось выполнить вход. Проверьте настройки Firebase Authentication.';
+    }
+  }
+
+  dialog.querySelector('.review-google-signin').addEventListener('click', () => runAuth(async (auth) => {
+    const user = await auth.signInWithGoogle();
+    if (!user.emailVerified) {
+      dialogMessage.textContent = 'Этот Google-аккаунт не сообщает Firebase, что email подтверждён.';
+      return;
+    }
+    showReviewForm(user);
+  }));
+
+  dialog.querySelector('.review-email-register').addEventListener('click', () => runAuth(async (auth) => {
+    const email = dialog.querySelector('#review-email');
+    const password = dialog.querySelector('#review-password');
+    if (!email.reportValidity() || !password.reportValidity()) return;
+    const user = await auth.registerWithEmail(email.value.trim(), password.value);
+    dialog.querySelector('.review-verify-email').hidden = false;
+    dialogMessage.textContent = `Письмо подтверждения отправлено на ${user.email}. Перейдите по ссылке в письме, затем нажмите «Я подтвердил почту, проверить».`;
+  }));
+
+  dialog.querySelector('.review-email-login').addEventListener('click', () => runAuth(async (auth) => {
+    const email = dialog.querySelector('#review-email');
+    const password = dialog.querySelector('#review-password');
+    if (!email.reportValidity() || !password.reportValidity()) return;
+    const user = await auth.signInWithEmail(email.value.trim(), password.value);
+    if (user.emailVerified) showReviewForm(user);
+    else {
+      dialog.querySelector('.review-verify-email').hidden = false;
+      dialogMessage.textContent = `Email ${user.email} ещё не подтверждён. Проверьте почту и нажмите кнопку проверки.`;
+    }
+  }));
+
+  dialog.querySelector('.review-verify-email').addEventListener('click', () => runAuth(async (auth) => {
+    const user = await auth.reloadCurrentUser();
+    if (user?.emailVerified) showReviewForm(user);
+    else dialogMessage.textContent = 'Firebase пока не видит подтверждение. Откройте письмо по ссылке и попробуйте ещё раз.';
+  }));
   function updateRatingPicker() {
     dialog.querySelectorAll('[data-rating]').forEach((star) => {
       const selected = Number(star.dataset.rating) <= rating;
@@ -190,13 +245,21 @@
       dialog.querySelector('#review-site').reportValidity();
       return;
     }
+    if (!identity?.uid || !identity.emailVerified || !identity.email) {
+      entryMessage.textContent = 'Сессия не подтверждена. Войдите и подтвердите email заново.';
+      entryStep.hidden = true;
+      identityStep.hidden = false;
+      return;
+    }
     const review = {
       name: data.get('name').trim(),
-      profile: identity.label === 'Почта' ? `mailto:${identity.value}` : identity.value,
-      profileLabel: identity.label,
+      profile: identity.photoURL || `mailto:${identity.email}`,
+      profileLabel: identity.displayName ? 'Google' : 'Почта',
       site,
       rating,
       text: data.get('text').trim(),
+      uid: identity.uid,
+      email: identity.email,
       demo: false,
     };
     const submit = dialog.querySelector('.review-submit');
