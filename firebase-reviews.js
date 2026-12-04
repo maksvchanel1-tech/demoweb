@@ -1,4 +1,4 @@
-// Вставьте настройки проекта Firebase. При пустых значениях отзывы хранятся локально.
+// Firebase project configuration.
 const firebaseConfig = {
   apiKey: 'AIzaSyBJSxgMvAvOU4tyfKLW9vej07ANMtH_uzg',
   authDomain: 'my-reviews-6cc63.firebaseapp.com',
@@ -9,33 +9,61 @@ const firebaseConfig = {
   measurementId: 'G-EY2XFN559S',
 };
 
-const isConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId);
+try {
+  const [appSdk, firestoreSdk, authSdk] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'),
+    import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+  ]);
+  const app = appSdk.initializeApp(firebaseConfig);
+  const db = firestoreSdk.getFirestore(app);
+  const auth = authSdk.getAuth(app);
+  const reviewsCollection = firestoreSdk.collection(db, 'reviews');
+  const googleProvider = new authSdk.GoogleAuthProvider();
 
-if (isConfigured) {
-  try {
-    const [{ initializeApp }, { getFirestore, collection, getDocs, addDoc, serverTimestamp }] = await Promise.all([
-      import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
-      import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'),
-    ]);
-    const db = getFirestore(initializeApp(firebaseConfig));
-    const reviewsCollection = collection(db, 'reviews');
-
-    window.reviewCloud = {
-      async load() {
-        const snapshot = await getDocs(reviewsCollection);
-        return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+  window.reviewCloud = {
+    auth: {
+      getCurrentUser: () => auth.currentUser,
+      signInWithGoogle: async () => (await authSdk.signInWithPopup(auth, googleProvider)).user,
+      registerWithEmail: async (email, password) => {
+        const { user } = await authSdk.createUserWithEmailAndPassword(auth, email, password);
+        await authSdk.sendEmailVerification(user);
+        return user;
       },
-      async add(review) {
-        const reference = await addDoc(reviewsCollection, {
-          ...review,
-          createdAt: serverTimestamp(),
-        });
-        return { ...review, id: reference.id };
+      signInWithEmail: async (email, password) => (await authSdk.signInWithEmailAndPassword(auth, email, password)).user,
+      sendVerificationEmail: async (user = auth.currentUser) => {
+        if (!user) throw new Error('Сначала войдите в аккаунт.');
+        await authSdk.sendEmailVerification(user);
       },
-    };
-  } catch (error) {
-    console.warn('Firebase недоступен, отзывы останутся в localStorage.', error);
-  }
+      reloadCurrentUser: async () => {
+        if (!auth.currentUser) return null;
+        await authSdk.reload(auth.currentUser);
+        return auth.currentUser;
+      },
+    },
+    async load() {
+      const snapshot = await firestoreSdk.getDocs(reviewsCollection);
+      return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+    },
+    async add(review) {
+      const user = auth.currentUser;
+      if (!user || !user.email || !user.emailVerified) {
+        throw new Error('Для публикации войдите в аккаунт и подтвердите email.');
+      }
+      const savedReview = {
+        ...review,
+        uid: user.uid,
+        email: user.email,
+        createdAt: firestoreSdk.serverTimestamp(),
+      };
+      const reference = await firestoreSdk.addDoc(reviewsCollection, savedReview);
+      return { ...review, uid: user.uid, email: user.email, id: reference.id };
+    },
+  };
+} catch (error) {
+  console.error('Firebase не удалось инициализировать. Отзывы доступны локально, авторизация требует Firebase.', error);
 }
 
-document.dispatchEvent(new CustomEvent('review-cloud-ready', { detail: { configured: Boolean(window.reviewCloud) } }));
+document.dispatchEvent(new CustomEvent('review-cloud-ready', {
+  detail: { configured: Boolean(window.reviewCloud), authAvailable: Boolean(window.reviewCloud?.auth) },
+}));
