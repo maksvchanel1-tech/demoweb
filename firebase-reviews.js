@@ -1,12 +1,12 @@
 // Firebase project configuration.
 const firebaseConfig = {
-  apiKey: 'AIzaSyBJSxgMvAvOU4tyfKLW9vej07ANMtH_uzg',
-  authDomain: 'my-reviews-6cc63.firebaseapp.com',
-  projectId: 'my-reviews-6cc63',
-  storageBucket: 'my-reviews-6cc63.firebasestorage.app',
-  messagingSenderId: '950908742195',
-  appId: '1:950908742195:web:a26ba28f9f259ac6d85146',
-  measurementId: 'G-EY2XFN559S',
+  apiKey: "AIzaSyBJSxgMvAvOU4tyfKLW9vej07ANMtH_uzg",
+  authDomain: "my-reviews-6cc63.firebaseapp.com",
+  projectId: "my-reviews-6cc63",
+  storageBucket: "my-reviews-6cc63.firebasestorage.app",
+  messagingSenderId: "950908742195",
+  appId: "1:950908742195:web:a26ba28f9f259ac6d85146",
+  measurementId: "G-EY2XFN559S"
 };
 
 try {
@@ -15,7 +15,13 @@ try {
     import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'),
     import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
   ]);
-  const app = appSdk.getApps().find((item) => item.name === '[DEFAULT]') || appSdk.initializeApp(firebaseConfig);
+
+  const existingApp = appSdk.getApps().find((item) => item.name === '[DEFAULT]');
+  const app = existingApp || appSdk.initializeApp(firebaseConfig);
+  if (app.options.apiKey !== firebaseConfig.apiKey || app.options.projectId !== firebaseConfig.projectId) {
+    throw new Error('Уже созданное приложение Firebase использует другую конфигурацию.');
+  }
+
   const db = firestoreSdk.getFirestore(app);
   const auth = authSdk.getAuth(app);
   const reviewsCollection = firestoreSdk.collection(db, 'reviews');
@@ -61,7 +67,7 @@ try {
     },
   };
 } catch (error) {
-  console.error('Firebase не удалось инициализировать. Отзывы доступны локально, авторизация требует Firebase.', error);
+  console.error('Firebase не удалось инициализировать. Проверьте конфигурацию, API key и настройки Firebase.', error);
 }
 
 document.dispatchEvent(new CustomEvent('review-cloud-ready', {
