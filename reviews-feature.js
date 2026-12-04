@@ -1,4 +1,7 @@
 (() => {
+  // The active review UI and Firebase Auth flow are provided by reviews.js + firebase-reviews.js.
+  // Avoid injecting the retired, duplicate review feature into the current page.
+  if (document.querySelector('#reviews-grid')) return;
   if (window.__reviewsFeatureLoaded) return;
   window.__reviewsFeatureLoaded = true;
 
