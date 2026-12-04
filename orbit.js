@@ -499,9 +499,9 @@
         0.55 + Math.random() * 0.25, 0.8 + Math.random() * 1.1,
         ['#ffbd62', '#ff7138', '#ff492d'][i % 3]);
     }
-    planet.mode = 'waiting';
-    planet.respawnAt = now + 10000;
-    planet.trail = [];
+         planet.mode = 'waiting';
+     planet.respawnAt = now + 3500;
+     planet.trail = [];
     drawSparks(context2d, planet.embers, dt, edgeFade);
   }
 
