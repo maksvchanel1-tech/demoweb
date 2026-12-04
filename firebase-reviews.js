@@ -15,7 +15,7 @@ try {
     import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'),
     import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
   ]);
-  const app = appSdk.initializeApp(firebaseConfig);
+  const app = appSdk.getApps().find((item) => item.name === '[DEFAULT]') || appSdk.initializeApp(firebaseConfig);
   const db = firestoreSdk.getFirestore(app);
   const auth = authSdk.getAuth(app);
   const reviewsCollection = firestoreSdk.collection(db, 'reviews');
