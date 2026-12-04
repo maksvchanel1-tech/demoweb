@@ -97,12 +97,15 @@
     <dialog class="review-dialog" id="review-dialog" aria-labelledby="review-dialog-title">
       <div class="review-dialog-head"><div><div class="section-kicker">ОТЗЫВЫ / ФОРМА</div><h2 id="review-dialog-title">Оставить отзыв</h2></div><button class="review-dialog-close" type="button" aria-label="Закрыть окно">×</button></div>
       <div class="review-step review-identity-step">
-        <p class="review-dialog-intro">Сначала подтвердите контакт. Затем заполните отзыв и добавьте ссылку на готовый сайт.</p>
-        <div class="identity-options" role="group" aria-label="Способ подтверждения"><button class="identity-option is-selected" type="button" data-auth="email">Почта</button><button class="identity-option" type="button" data-auth="vk">Профиль ВК</button></div>
-        <div class="identity-panel" data-panel="email"><label for="review-email">Ваш email</label><input id="review-email" type="email" autocomplete="email" placeholder="name@example.com"><label class="identity-confirm"><input id="email-confirm" type="checkbox"> Подтверждаю, что у меня есть доступ к этому адресу</label><p class="identity-hint">В локальном режиме это подтверждение не проверяется письмом. Для настоящей email-верификации подключите Firebase Authentication.</p></div>
-        <div class="identity-panel" data-panel="vk" hidden><label for="review-vk">Ссылка на профиль ВК</label><input id="review-vk" type="url" placeholder="https://vk.com/username"><p class="identity-hint">Укажите ссылку на свой профиль в формате vk.com/…</p></div>
-        <button class="button button-primary review-continue" type="button">Подтвердить и продолжить <span aria-hidden="true">→</span></button>
-        <p class="review-form-message" aria-live="polite"></p>
+        <p class="review-dialog-intro">Войдите через Google или email. Для входа по email сначала подтвердите адрес по письму.</p>
+        <button class="button button-outline review-google-signin" type="button">Войти через Google</button>
+        <div class="identity-panel">
+          <label for="review-email">Email</label><input id="review-email" type="email" autocomplete="email" placeholder="name@example.com" required>
+          <label for="review-password">Пароль</label><input id="review-password" type="password" autocomplete="current-password" minlength="6" placeholder="Не менее 6 символов" required>
+          <div class="review-auth-actions"><button class="button button-outline review-email-register" type="button">Создать аккаунт</button><button class="button button-outline review-email-login" type="button">Войти</button></div>
+          <button class="button button-primary review-verify-email" type="button" hidden>Я подтвердил почту, проверить</button>
+        </div>
+        <p class="review-form-message" aria-live="polite" role="status"></p>
       </div>
       <form class="review-step review-entry-step" hidden>
         <div class="verified-identity"></div>
