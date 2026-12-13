@@ -224,11 +224,12 @@
 .vanilla-browser>.mock-top{height:28px;flex:none}
 .vanilla-split-screen{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;overflow:hidden}
 .vanilla-split-panel{position:relative;z-index:0;min-width:0;overflow:hidden;display:block;color:inherit;text-decoration:none;transition:filter .3s ease,transform .3s ease}
-.vanilla-split-panel>img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}
-.vanilla-split-screen:has(.vanilla-split-panel:hover) .vanilla-split-panel:not(:hover){filter:brightness(.68)}
-.vanilla-split-panel:hover,.vanilla-split-panel:focus-visible{z-index:2;transform:scale(1.02);filter:brightness(1.07)}
+.vanilla-split-panel>img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.vanilla-split-screen:has(.vanilla-split-panel:hover) .vanilla-split-panel:not(:hover),.vanilla-split-screen:has(.vanilla-split-panel:focus-visible) .vanilla-split-panel:not(:focus-visible){filter:brightness(.75)}
+.vanilla-split-panel:hover,.vanilla-split-panel:focus-visible{z-index:2;transform:scale(1.03);filter:brightness(1.07)}
 .vanilla-shop-panel{border-right:1px solid rgba(99,69,58,.3);background:linear-gradient(135deg,#fcf8f3,#f3e3da 70%,#ead2c8);color:#513a31}
-.vanilla-preview-badge{position:absolute;z-index:3;top:10px;left:11px;display:flex;align-items:center;gap:8px;padding:5px 9px;border:1px solid rgba(85,60,48,.16);border-radius:20px;background:rgba(255,251,247,.88);color:#76584b;font:600 8px var(--sans);box-shadow:0 4px 12px rgba(75,48,38,.08);backdrop-filter:blur(8px)}
+.vanilla-admin-panel{display:block;padding:0;background:#f5eee8}
+.vanilla-preview-badge{position:absolute;z-index:3;right:auto;top:auto;bottom:11px;left:11px;display:flex;align-items:center;gap:8px;padding:5px 9px;border:1px solid rgba(85,60,48,.16);border-radius:20px;background:rgba(255,251,247,.9);color:#76584b;font:600 8px var(--sans);box-shadow:0 4px 12px rgba(75,48,38,.08);backdrop-filter:blur(8px)}
 .vanilla-preview-badge b{color:#bd816b;font-size:10px}
 .vanilla-shop-top{position:absolute;top:0;left:0;right:0;height:18%;display:flex;align-items:center;justify-content:space-between;padding:0 6%;border-bottom:1px solid rgba(90,61,47,.1);color:#81695b;font-size:clamp(5px,.65vw,8px)}
 .vanilla-shop-top strong{color:#6e4939;font:600 clamp(16px,2vw,25px) Georgia,serif;letter-spacing:-.06em}.vanilla-shop-top strong span{color:#c98675}
@@ -257,5 +258,5 @@
 .vanilla-admin-preview-card>span:nth-child(2){min-width:0;display:flex;flex-direction:column;gap:2px}.vanilla-admin-preview-card>span>b{overflow:hidden;color:#5d4a3f;font-size:clamp(6px,.68vw,9px);font-weight:600;white-space:nowrap;text-overflow:ellipsis}.vanilla-admin-preview-card>span>small{color:#a18c7f;font-size:clamp(5px,.52vw,7px);white-space:nowrap}.vanilla-admin-preview-card>i{margin-left:auto;color:#a79589;font-size:9px;font-style:normal}
 .vanilla-admin-preview-bottom{position:absolute;right:0;bottom:0;left:0;height:15%;display:flex;align-items:center;justify-content:space-around;border-top:1px solid #eee6df;background:#fffdfa;color:#a58b7e;font-size:clamp(5px,.55vw,7px)}
 @media(max-width:800px){.vanilla-browser{width:91%;height:88%}}
-@media(max-width:560px){.project-wide .vanilla-split-visual{height:250px}.vanilla-browser{width:96%;height:88%}.vanilla-browser>.mock-top{height:24px}.vanilla-preview-badge{top:7px;left:7px;padding:4px 6px;font-size:6px}.vanilla-admin-panel .vanilla-preview-badge{left:auto;right:7px}.vanilla-split-panel>img{object-position:top left}.project-action-links{justify-content:flex-start;gap:6px}.project-action-links .button{padding-inline:8px;font-size:8px}}
+@media(max-width:560px){.project-wide .vanilla-split-visual{height:250px}.vanilla-browser{width:96%;height:88%}.vanilla-browser>.mock-top{height:24px}.vanilla-preview-badge{top:7px;left:7px;padding:4px 6px;font-size:6px}.vanilla-admin-panel .vanilla-preview-badge{left:auto;right:7px}.vanilla-split-panel>img{object-position:top center}.project-action-links{justify-content:flex-start;gap:6px}.project-action-links .button{padding-inline:8px;font-size:8px}}
 @media(max-width:380px){.vanilla-admin-preview-heading{font-size:10px}.vanilla-admin-preview-heading small{padding:4px;font-size:4px}.vanilla-shop-content>strong{font-size:19px}.project-action-links .button{padding-inline:6px;font-size:7px}}
