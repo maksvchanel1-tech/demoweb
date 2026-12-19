@@ -10,6 +10,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.20/dist/lenis.css">
+  <style>
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      transition-delay: var(--reveal-delay, 0ms);
+      will-change: opacity, transform;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+        will-change: auto;
+      }
+    }
+  </style>
   <script src="orbit.js" defer></script>
   <script src="script.js" defer></script>
   <script src="reviews.js" defer></script>
@@ -137,6 +159,86 @@
       </form>
     </dialog>
   </main>
+  <script>
+    (() => {
+      const revealSelector = [
+        '.projects-section', '.reviews-section', '.services-section', '.contact-section',
+        '.hero-content > *', '.hero-aside', '.section-heading', '.section-heading h2',
+        '.project-card', '.project-info h3', '.bento-card', '.bento-card h3',
+        '.review-card', '.reviews-toolbar', '.contact-panel', '.contact-copy',
+        '.contact-copy h2', '.contact-form', '.site-footer'
+      ].join(',');
+      const staggerSelectors = ['.project-card', '.bento-card', '.review-card'];
+      const motionReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let revealObserver;
+
+      const scanForReveals = () => {
+        const elements = document.querySelectorAll(revealSelector);
+        elements.forEach((element) => {
+          if (!element.classList.contains('reveal')) element.classList.add('reveal');
+          if (element.closest('.hero')) return;
+          if (motionReduced) {
+            element.classList.add('visible');
+          } else if (revealObserver && !element.classList.contains('visible')) {
+            revealObserver.observe(element);
+          }
+        });
+
+        staggerSelectors.forEach((selector) => {
+          document.querySelectorAll(selector).forEach((element) => {
+            const siblings = Array.from(element.parentElement.children)
+              .filter((sibling) => sibling.matches(selector));
+            element.style.setProperty('--reveal-delay', `${siblings.indexOf(element) * 80}ms`);
+          });
+        });
+      };
+
+      if (!motionReduced && 'IntersectionObserver' in window) {
+        revealObserver = new IntersectionObserver((entries, observer) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+      }
+
+      scanForReveals();
+      if (!motionReduced) {
+        window.setTimeout(() => {
+          document.querySelectorAll('.hero .reveal').forEach((element) => element.classList.add('visible'));
+        }, 100);
+      } else {
+        document.querySelectorAll('.hero .reveal').forEach((element) => element.classList.add('visible'));
+      }
+
+      const revealMutationObserver = new MutationObserver((mutations) => {
+        if (mutations.some((mutation) => mutation.addedNodes.length)) scanForReveals();
+      });
+      revealMutationObserver.observe(document.body, { childList: true, subtree: true });
+
+      if (!motionReduced) {
+        const initLenis = () => {
+          if (typeof window.Lenis !== 'function') return;
+          const lenis = new window.Lenis({ lerp: 0.14, wheelMultiplier: 1.05, smoothWheel: true });
+          const animate = (time) => {
+            lenis.raf(time);
+            window.requestAnimationFrame(animate);
+          };
+          window.requestAnimationFrame(animate);
+        };
+        if (typeof window.Lenis === 'function') {
+          initLenis();
+        } else {
+          const lenisScript = document.createElement('script');
+          lenisScript.src = 'https://unpkg.com/lenis@1.1.20/dist/lenis.min.js';
+          lenisScript.onload = initLenis;
+          document.head.append(lenisScript);
+        }
+      }
+    })();
+  </script>
   <script>
     (() => {
       const backendUrl = 'https://tg-bot-stats.onrender.com';
